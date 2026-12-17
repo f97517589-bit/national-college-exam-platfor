@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "منصة الاختبارات الإلكترونية | الكلية الوطنية",
-  description: "منصة الاختبارات الإلكترونية للكلية الوطنية الجامعية للعلوم الصحية",
+  title: "بوابة الاختبارات التفاعلية الموحدة | الكلية الوطنية",
+  description: "بوابة الاختبارات التفاعلية الموحدة لطلاب الكلية الوطنية الجامعية للعلوم الصحية",
   manifest: "/manifest.json",
 };
 
