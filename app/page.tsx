@@ -253,6 +253,7 @@ export default function Home() {
             </article>;
           })}
         </div>
+        <div className="demo-launch-card"><div><b>🧪 جرّب الاختبار الآن</b><p>اختبار تجريبي قصير من 5 أسئلة مع تصحيح فوري وشرح الإجابات.</p></div><button className="primary-btn" disabled={quizLoading} onClick={startDemoExam}>{quizLoading ? "جارٍ التحميل..." : "ابدأ الاختبار التجريبي ←"}</button></div>
       </section>
 
       <section className="section-block">
