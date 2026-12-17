@@ -7,7 +7,8 @@ type Specialty = { id: string; name: string; slug: string };
 type Level = { id: string; name: string; sort_order: number };
 type Semester = { id: string; name: string; sort_order: number };
 type Course = { id: string; name: string; description: string | null };
-type Exam = { id: string; title: string; description: string | null; duration_minutes: number; question_count: number; mode: string };
+type Exam = { id: string; course_id: string; title: string; description: string | null; duration_minutes: number; question_count: number; mode: string };
+type QuizQuestion = { id: string; question_text: string; options: { id?: string; text: string; is_correct?: boolean }[]; explanation: string | null };
 
 const fallbackSpecialties = ["المختبرات الطبية","التمريض","الصيدلة","القبالة","طب الأسنان","التخدير","الأشعة","المساعد الطبي"];
 const banks = [
@@ -48,6 +49,11 @@ export default function Home() {
   const [installPrompt, setInstallPrompt] = useState<any>(null);
   const [installVisible, setInstallVisible] = useState(false);
   const [notice, setNotice] = useState("");
+  const [activeExam, setActiveExam] = useState<Exam | null>(null);
+  const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
+  const [quizAnswers, setQuizAnswers] = useState<Record<string,string>>({});
+  const [quizSubmitted, setQuizSubmitted] = useState(false);
+  const [quizLoading, setQuizLoading] = useState(false);
 
   useEffect(() => {
     const savedTheme = localStorage.getItem("nc-theme");
@@ -133,6 +139,21 @@ export default function Home() {
     setLoading(true); setDataMessage("");
     const { data, error } = await supabase.from("exams").select("id,title,description,duration_minutes,question_count,mode").eq("course_id", course.id).eq("is_published", true).order("created_at", { ascending: false });
     setExams((data ?? []) as Exam[]); setDataMessage(error ? "تعذر تحميل الاختبارات: " + error.message : ""); setLoading(false);
+  }
+  async function startDemoExam() {
+    if (!supabase) { setNotice("تعذر الاتصال بقاعدة البيانات."); return; }
+    setQuizLoading(true); setQuizAnswers({}); setQuizSubmitted(false);
+    const { data: exam, error: examError } = await supabase.from("exams").select("id,course_id,title,description,duration_minutes,question_count,mode").eq("id","35910a22-d7d5-4aea-b3ce-18a4ea80f3a3").single();
+    if (examError || !exam) { setNotice("تعذر تحميل الاختبار التجريبي: " + (examError?.message || "غير موجود")); setQuizLoading(false); return; }
+    const { data: questions, error } = await supabase.from("questions").select("id,question_text,options,explanation").eq("course_id",exam.course_id).eq("is_published",true).order("created_at");
+    if (error) { setNotice("تعذر تحميل الأسئلة: " + error.message); setQuizLoading(false); return; }
+    setActiveExam(exam as Exam); setQuizQuestions((questions || []) as QuizQuestion[]); setQuizLoading(false);
+  }
+  function finishDemoExam() {
+    setQuizSubmitted(true);
+    const correct = quizQuestions.filter(q => q.options.some(o => o.id === quizAnswers[q.id] && o.is_correct)).length;
+    updateProgress("lab-bank", (progress["lab-bank"] || 0) + correct);
+    setTodayDone(v => { const next=v+quizQuestions.length; localStorage.setItem("nc-today",String(next)); return next; });
   }
   async function signIn(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -271,6 +292,10 @@ export default function Home() {
 
       <footer className="site-footer"><b>الملتقى الطلابي واللجنة العلمية — الكلية الوطنية الجامعية للعلوم الصحية</b><span>إعداد وتصميم وتطوير: بسام عبدالله قادر المنصوري</span><small>منصة تعليمية للمراجعة والاستعداد للاختبارات</small></footer>
 
+      {activeExam && <div className="modal-backdrop"><div className="modal-card quiz-modal"><button className="modal-close" onClick={() => {setActiveExam(null);setQuizSubmitted(false);}}>✕</button><span className="kicker">اختبار تدريبي تجريبي</span><h2>{activeExam.title}</h2><p className="quiz-subtitle">{activeExam.description} • {activeExam.duration_minutes} دقائق</p>
+        {quizQuestions.map((q,i)=><article className="quiz-question" key={q.id}><b>{i+1}. {q.question_text}</b><div className="quiz-options">{q.options.map((option,j)=><label className={quizSubmitted ? (option.is_correct ? "correct-option" : quizAnswers[q.id]===option.id ? "wrong-option" : "") : ""} key={option.id || j}><input type="radio" name={q.id} disabled={quizSubmitted} checked={quizAnswers[q.id]===option.id} onChange={()=>setQuizAnswers(a=>({...a,[q.id]:option.id || String(j)}))}/>{option.text}</label>)}</div>{quizSubmitted && <p className="quiz-explanation">💡 {q.explanation}</p>}</article>)}
+        {!quizSubmitted ? <button className="primary-btn" disabled={Object.keys(quizAnswers).length!==quizQuestions.length} onClick={finishDemoExam}>إنهاء الاختبار وتصحيح الإجابات</button> : <div className="quiz-result"><b>نتيجتك: {quizQuestions.filter(q=>q.options.some(o=>o.id===quizAnswers[q.id] && o.is_correct)).length} من {quizQuestions.length}</b><p>تم تصحيح إجاباتك وعرض التوضيحات.</p><button className="primary-btn" onClick={()=>{setActiveExam(null);setQuizSubmitted(false);}}>إغلاق</button></div>}
+      </div></div>}
       {modal && <div className="modal-backdrop" onClick={() => setModal("")}><div className="modal-card" onClick={e => e.stopPropagation()}><button className="modal-close" onClick={() => setModal("")}>✕</button>{renderModal(modal, dailyGoal, setDailyGoal, setTodayDone, examDate, setExamDate, updateProgress, notice, setNotice, setModal)}</div></div>}
     </main>
   );
