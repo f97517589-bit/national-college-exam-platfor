@@ -1,0 +1,13 @@
+{
+  "name": "منصة الاختبارات الإلكترونية - الكلية الوطنية",
+  "short_name": "اختبارات الوطنية",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f7f3",
+  "theme_color": "#123d32",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
